@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>영어 공부 스튜디오 — 기록·쓰기·읽기·외우기·사전</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans KR', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+    }
+    html.dark {
+      --card-bg: #0f172a;
+      --border: #1e293b;
+    }
+    html, body {
+      font-family: 'Inter', 'Noto Sans KR', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      min-height: 100%;
+    }
+    button, a, label, select, input, textarea {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tab-section {
+      display: none;
+    }
+    .tab-section.active {
+      display: block;
+    }
+    /* 모바일(삼성 인터넷 포함) 항상 고정 표시되는 하단 탭 바 */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
+      height: 68px;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      background: var(--card-bg);
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom);
+      box-sizing: content-box;
+    }
+    .bottom-nav .nav-tab-btn {
+      flex: 1 1 0%;
+      height: 100%;
+      min-width: 0;
+      touch-action: manipulation;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      70% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .listening-pulse {
+      animation: pulseRing 1.5s infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <!-- 상단 헤더 -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shrink-0 shadow-sm">
+          EN
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">영어 공부 스튜디오</h1>
+          <p class="hidden sm:block text-xs text-slate-500 dark:text-slate-400">기록 · 쓰기 · 읽기 · 외우기 · 사전</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btnExportJson" type="button" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          내보내기
+        </button>
+        <label for="importJsonInput" class="cursor-pointer px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          가져오기
+        </label>
+        <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+        <button id="btnThemeToggle" type="button" aria-label="테마 전환" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition text-sm">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 알림 토스트 -->
+  <div id="toastContainer" class="fixed bottom-24 right-4 z-50 flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
+
+  <!-- 단어 복습하기 선택 팝업 모달 -->
+  <div id="reviewModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="reviewModalTitle">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-5">
+      <div class="text-center space-y-1">
+        <div class="text-3xl">📚</div>
+        <h3 id="reviewModalTitle" class="text-lg font-extrabold">단어 복습 모드 선택</h3>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+          내 기록에 저장된 <strong id="reviewModalCount" class="text-indigo-600 dark:text-indigo-400">0</strong>개 단어를 순서대로 복습합니다.
+        </p>
+      </div>
+      <div class="grid grid-cols-1 gap-2.5">
+        <button type="button" data-review-mode="write" class="review-mode-btn w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm sm:text-base transition shadow-sm flex items-center justify-center gap-2">
+          <span>✍️</span> <span>쓰기로 전체 복습</span>
+        </button>
+        <button type="button" data-review-mode="read" class="review-mode-btn w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm sm:text-base transition shadow-sm flex items-center justify-center gap-2">
+          <span>🎤</span> <span>읽기로 전체 복습</span>
+        </button>
+        <button type="button" data-review-mode="memorize" class="review-mode-btn w-full py-3.5 px-4 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm sm:text-base transition shadow-sm flex items-center justify-center gap-2">
+          <span>🧠</span> <span>외우기로 전체 복습</span>
+        </button>
+      </div>
+      <button type="button" id="btnCloseReviewModal" class="w-full py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-semibold transition">
+        취소
+      </button>
+    </div>
+  </div>
+
+  <!-- 메인 콘텐츠 (하단 고정 바에 가리지 않도록 padding-bottom: 96px) -->
+  <main class="max-w-5xl mx-auto px-3 sm:px-6 pt-5" style="padding-bottom: 96px;">
+    <!-- 전체 복습 진행 배너 -->
+    <div id="reviewProgressBanner" class="hidden mb-4 p-3.5 sm:p-4 rounded-2xl bg-indigo-600 text-white shadow-md flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2 text-sm font-bold">
+        <span class="px-2.5 py-1 rounded-lg bg-white/20 text-xs" id="reviewModeBadge">복습 중</span>
+        <span id="reviewCounterText">1 / 1</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="btnReviewPrev" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-bold transition">← 이전</button>
+        <button type="button" id="btnReviewNext" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-bold transition">다음 →</button>
+        <button type="button" id="btnReviewExit" class="px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-xs font-bold transition">복습 종료</button>
+      </div>
+    </div>
+
+    <!-- 1. 기록 (대시보드 & 단어장 CRUD) -->
+    <section id="tab-record" class="tab-section active space-y-5">
+      <!-- 상단 복습 CTA 배너 -->
+      <div class="bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-2xl p-4 sm:p-5 shadow-md flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold">내 단어장 집중 복습</h2>
+          <p class="text-xs sm:text-sm text-indigo-100 mt-0.5">저장된 모든 단어를 쓰기·읽기·외우기 모드로 순서대로 복습해 보세요.</p>
+        </div>
+        <button id="btnOpenReviewModal" type="button" class="px-5 py-3 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 font-extrabold text-sm shadow transition shrink-0">
+          📚 단어 복습하기
+        </button>
+      </div>
+
+      <!-- 통계 카드 -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="statsGrid"></div>
+
+      <!-- 단어 추가/수정 폼 -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 id="formTitle" class="text-base sm:text-lg font-bold">새 단어 / 문장 기록</h2>
+          <button id="btnCancelEdit" type="button" class="hidden text-xs font-semibold text-rose-500 hover:underline">수정 취소</button>
+        </div>
+        <form id="wordForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input type="hidden" id="editWordId" />
+          <div>
+            <label for="inputWord" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">영단어 *</label>
+            <input id="inputWord" type="text" required placeholder="예: perseverance" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="inputMeaning" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">뜻 (한국어) *</label>
+            <input id="inputMeaning" type="text" required placeholder="예: 인내, 끈기" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="inputSentence" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">예문 / 문장</label>
+            <input id="inputSentence" type="text" placeholder="예: Perseverance leads to success." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex flex-wrap gap-2">
+              <button type="submit" id="btnSaveWord" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition shadow-sm">
+                기록 저장
+              </button>
+              <button type="button" id="btnClearAllRecords" class="px-4 py-2.5 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-sm font-medium transition">
+                전체 초기화
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+              <select id="filterRecordSelect" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                <option value="all">전체 보기</option>
+                <option value="incomplete">미완료만</option>
+                <option value="completed">모두 완료</option>
+              </select>
+              <input id="searchRecordInput" type="search" placeholder="내 단어장 검색..." class="flex-1 sm:w-52 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- 단어 목록 -->
+      <div id="wordList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+    </section>
+
+    <!-- 2. 쓰기 (따라 쓰기) -->
+    <section id="tab-write" class="tab-section space-y-5">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-7 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">따라 쓰기</span>
+            <h2 class="text-lg sm:text-xl font-bold mt-0.5">제시된 단어를 보고 철자를 따라 써보세요</h2>
+          </div>
+          <button id="btnWriteRandom" type="button" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition shadow-sm">
+            🎲 다른 랜덤 단어
+          </button>
+        </div>
+
+        <div id="writeLoadingBox" class="hidden p-8 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-600 dark:text-slate-300">
+          전 세계 영단어 중 1개를 불러오는 중입니다...
+        </div>
+
+        <div id="writeErrorBox" class="hidden p-5 text-center rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 space-y-3">
+          <p class="text-sm font-semibold text-rose-700 dark:text-rose-300" id="writeErrorText">랜덤 단어를 불러오지 못했습니다. 네트워크 연결을 확인해 주세요.</p>
+          <button type="button" id="btnWriteRetry" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">다시 시도</button>
+        </div>
+
+        <div id="writeActiveArea" class="space-y-5">
+          <div class="p-5 sm:p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-center space-y-3">
+            <div id="writeTargetWord" class="text-3xl sm:text-5xl font-extrabold tracking-wide text-indigo-600 dark:text-indigo-400 break-words"></div>
+            <div id="writeTargetMeaning" class="text-base sm:text-lg font-medium text-slate-700 dark:text-slate-200"></div>
+            <div id="writeTargetSentence" class="text-sm text-slate-500 dark:text-slate-400"></div>
+            <div class="pt-1 flex flex-wrap justify-center gap-2">
+              <button id="btnWriteSpeak" type="button" class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-sm font-semibold transition">
+                🔊 발음 듣기
+              </button>
+              <button id="btnWriteSaveCurrent" type="button" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold transition">
+                ⭐ 내 기록에 저장
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-2">
+              <span>실시간 철자 피드백</span>
+              <span>오타 횟수: <strong id="writeTypoCount" class="text-rose-500">0</strong>회</span>
+            </div>
+            <div id="writeCharFeedback" class="flex flex-wrap gap-1.5 min-h-[48px] p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 font-mono text-lg font-bold"></div>
+          </div>
+
+          <div>
+            <input id="writeInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="여기에 단어를 따라 입력하세요..." class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-lg sm:text-xl font-semibold focus:outline-none focus:border-indigo-500 transition" />
+          </div>
+
+          <div id="writeStatusBanner" class="hidden p-3.5 rounded-xl text-sm font-semibold"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button id="btnWriteClear" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium transition">
+              지우기
+            </button>
+            <button id="btnWriteNext" type="button" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+              다음 단어 →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 읽기 (음성인식 발음 체크) -->
+    <section id="tab-read" class="tab-section space-y-5">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-7 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">음성인식 발음 체크</span>
+            <h2 class="text-lg sm:text-xl font-bold mt-0.5">문장을 듣고 소리 내어 읽어보세요</h2>
+          </div>
+          <button id="btnReadRandom" type="button" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition shadow-sm">
+            🎲 다른 랜덤 단어
+          </button>
+        </div>
+
+        <div id="readWordInfoBox" class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <div>
+            <strong id="readInfoWord" class="text-emerald-700 dark:text-emerald-300"></strong>
+            <span id="readInfoMeaning" class="text-slate-600 dark:text-slate-300 ml-1.5"></span>
+          </div>
+          <button id="btnReadSaveCurrent" type="button" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">
+            ⭐ 내 기록에 저장
+          </button>
+        </div>
+
+        <div>
+          <label for="readTargetInput" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">목표 문장 / 단어 (직접 수정 가능)</label>
+          <textarea id="readTargetInput" rows="2" class="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-base sm:text-lg font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="읽을 영어 문장을 입력하거나 랜덤 단어를 불러오세요."></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="btnReadSpeak" type="button" class="px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-sm font-semibold transition">
+            🔊 원어민 발음 듣기
+          </button>
+          <button id="btnMicToggle" type="button" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition shadow-sm">
+            🎤 마이크 켜고 읽기
+          </button>
+        </div>
+        <p id="micStatusText" class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-medium">대기 중</p>
+
+        <!-- 음성인식 미지원/거부 시 수동 비교 폴백 -->
+        <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-2.5">
+          <p class="text-xs sm:text-sm text-amber-800 dark:text-amber-200 font-medium">
+            마이크가 지원되지 않거나 권한이 거부된 경우, 아래에 문장을 직접 입력해 발음 비교를 할 수 있습니다.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="manualSpeechInput" type="text" placeholder="인식된 문장 또는 직접 따라 친 문장 입력" class="flex-1 px-3.5 py-2.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-sm" />
+            <button id="btnManualCompare" type="button" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold transition shrink-0">
+              발음 비교하기
+            </button>
+          </div>
+        </div>
+
+        <!-- 비교 결과 -->
+        <div id="readResultBox" class="hidden p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">단어별 발음 비교 결과</h3>
+            <span class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400"><span id="readAccuracy">0</span>% 일치</span>
+          </div>
+          <div id="readDiffWords" class="flex flex-wrap gap-2 text-base font-bold"></div>
+          <div class="text-xs text-slate-500 dark:text-slate-400">
+            인식된 문장: <span id="recognizedText" class="font-medium text-slate-700 dark:text-slate-200"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 외우기 (스펠링 퀴즈) -->
+    <section id="tab-memorize" class="tab-section space-y-5">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-7 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400">스펠링 외우기</span>
+            <h2 class="text-lg sm:text-xl font-bold mt-0.5">뜻과 발음을 듣고 영어 철자를 맞춰보세요</h2>
+          </div>
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-bold">
+            <span class="px-3 py-1.5 rounded-xl bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300">콤보: <span id="memCombo">0</span></span>
+            <button id="btnMemRandom" type="button" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+              🎲 다른 랜덤 단어
+            </button>
+          </div>
+        </div>
+
+        <div id="memLoadingBox" class="hidden p-8 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-600 dark:text-slate-300">
+          전 세계 영단어 중 1개를 불러오는 중입니다...
+        </div>
+
+        <div id="memErrorBox" class="hidden p-5 text-center rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 space-y-3">
+          <p class="text-sm font-semibold text-rose-700 dark:text-rose-300">랜덤 단어를 불러오지 못했습니다. 네트워크 연결을 확인해 주세요.</p>
+          <button type="button" id="btnMemRetry" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">다시 시도</button>
+        </div>
+
+        <div id="memActiveArea" class="space-y-5">
+          <div class="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-center space-y-3">
+            <div id="memMeaning" class="text-2xl sm:text-3xl font-extrabold text-violet-700 dark:text-violet-300"></div>
+            <div id="memHintText" class="text-sm font-mono font-bold text-slate-500 dark:text-slate-400 min-h-[20px]"></div>
+            <div class="flex flex-wrap justify-center gap-2 pt-1">
+              <button id="btnMemSpeak" type="button" class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-sm font-semibold">
+                🔊 발음 듣기
+              </button>
+              <button id="btnMemToggleMeaning" type="button" class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-sm font-semibold">
+                뜻 숨기기/보기
+              </button>
+              <button id="btnMemHintFirst" type="button" class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-sm font-semibold">
+                💡 첫 글자 힌트
+              </button>
+              <button id="btnMemHintLength" type="button" class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-sm font-semibold">
+                📏 길이 힌트
+              </button>
+            </div>
+          </div>
+
+          <form id="memForm" class="flex flex-col sm:flex-row gap-2.5">
+            <input id="memInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="영어 스펠링을 입력하세요..." class="flex-1 px-4 py-3.5 rounded-2xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-lg font-semibold focus:outline-none focus:border-violet-500" />
+            <button type="submit" class="px-6 py-3.5 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-semibold transition shrink-0">
+              정답 확인
+            </button>
+          </form>
+
+          <div id="memFeedback" class="hidden p-4 rounded-xl text-sm font-semibold"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button id="btnMemSaveCurrent" type="button" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold transition">
+              ⭐ 내 기록에 저장
+            </button>
+            <button id="btnMemNext" type="button" class="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-semibold transition">
+              다음 문제 →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 사전 (한영·영한 검색) -->
+    <section id="tab-dict" class="tab-section space-y-5">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-7 shadow-sm space-y-4">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400">한영 · 영한 사전</span>
+          <h2 class="text-lg sm:text-xl font-bold mt-0.5">영어 또는 한국어로 단어를 검색하세요</h2>
+        </div>
+        <form id="dictForm" class="flex flex-col sm:flex-row gap-2.5">
+          <input id="dictSearchInput" type="search" enterkeyhint="search" required placeholder="영어 또는 한글 입력 (예: 사과, 인내, resilience)" class="flex-1 px-4 py-3.5 rounded-2xl border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-base focus:outline-none focus:border-sky-500" />
+          <button id="btnDictSubmit" type="submit" class="px-6 py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-semibold transition shrink-0">
+            검색하기
+          </button>
+        </form>
+        <div id="dictLocalResults" class="space-y-3"></div>
+        <div id="dictApiResults" class="space-y-3"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 하단 고정 네비게이션 바 (5개 탭) -->
+  <nav class="bottom-nav px-2 gap-1" role="tablist" aria-label="주요 학습 메뉴">
+    <button type="button" role="tab" data-tab="record" aria-selected="true" class="nav-tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition bg-indigo-600 text-white shadow-sm">
+      <span class="text-base leading-none mb-1">📒</span>
+      <span class="truncate">기록</span>
+    </button>
+    <button type="button" role="tab" data-tab="write" aria-selected="false" class="nav-tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+      <span class="text-base leading-none mb-1">✍️</span>
+      <span class="truncate">쓰기</span>
+    </button>
+    <button type="button" role="tab" data-tab="read" aria-selected="false" class="nav-tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+      <span class="text-base leading-none mb-1">🎤</span>
+      <span class="truncate">읽기</span>
+    </button>
+    <button type="button" role="tab" data-tab="memorize" aria-selected="false" class="nav-tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+      <span class="text-base leading-none mb-1">🧠</span>
+      <span class="truncate">외우기</span>
+    </button>
+    <button type="button" role="tab" data-tab="dict" aria-selected="false" class="nav-tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+      <span class="text-base leading-none mb-1">📖</span>
+      <span class="truncate">사전</span>
+    </button>
+  </nav>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'eng_studio_words_v5';
+      var THEME_KEY = 'eng_studio_theme_v1';
+
+      var savedWords = [];
+      var writeCurrentItem = null;
+      var writeTypoCount = 0;
+      var readCurrentItem = null;
+      var memCurrentItem = null;
+      var memShowMeaning = true;
+      var memCombo = 0;
+
+      var reviewSession = {
+        active: false,
+        mode: null,
+        items: [],
+        index: 0
+      };
+
+      var cachedVoices = [];
+      var ttsAudio = null;
+      var recognition = null;
+      var isListening = false;
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function safeGetStorage(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+      }
+
+      function safeSetStorage(key, val) {
+        try { localStorage.setItem(key, val); } catch (e) {}
+      }
+
+      function loadSavedWords() {
+        try {
+          var raw = safeGetStorage(STORAGE_KEY);
+          if (!raw) return [];
+          var parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveRecords() {
+        safeSetStorage(STORAGE_KEY, JSON.stringify(savedWords));
+      }
+
+      function saveItemToRecords(item, statusKey, forceCreate) {
+        if (!item || !item.word) return null;
+        var existing = savedWords.find(function (w) {
+          return w.word.toLowerCase() === item.word.toLowerCase();
+        });
+        if (!existing) {
+          if (forceCreate === false) return null;
+          existing = {
+            id: 'rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            word: item.word,
+            meaning: item.meaning || item.word,
+            sentence: item.sentence || '',
+            audioUrl: item.audioUrl || '',
+            status: { write: false, read: false, memorize: false }
+          };
+          savedWords.unshift(existing);
+        } else if (item.audioUrl && !existing.audioUrl) {
+          existing.audioUrl = item.audioUrl;
+        }
+        if (statusKey) {
+          existing.status = existing.status || { write: false, read: false, memorize: false };
+          existing.status[statusKey] = true;
+        }
+        saveRecords();
+        return existing;
+      }
+
+      function showToast(message, type) {
+        var container = $('toastContainer');
+        if (!container) return;
+        var el = document.createElement('div');
+        var colorClass = type === 'success'
+          ? 'bg-emerald-600 text-white'
+          : type === 'error'
+            ? 'bg-rose-600 text-white'
+            : 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900';
+        el.className = 'px-4 py-3 rounded-xl text-sm font-medium shadow-lg transition-opacity duration-200 ' + colorClass;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(function () {
+          el.style.opacity = '0';
+          setTimeout(function () {
+            if (el.parentNode) el.parentNode.removeChild(el);
+          }, 220);
+        }, 2800);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // 1. 탭 전환 (active 클래스 및 display 직접 제어)
+      function switchTab(tabId) {
+        var validTabs = ['record', 'write', 'read', 'memorize', 'dict'];
+        if (validTabs.indexOf(tabId) === -1) tabId = 'record';
+
+        for (var i = 0; i < validTabs.length; i++) {
+          var id = validTabs[i];
+          var section = $('tab-' + id);
+          if (section) {
+            if (id === tabId) {
+              section.classList.add('active');
+              section.style.display = 'block';
+            } else {
+              section.classList.remove('active');
+              section.style.display = 'none';
+            }
+          }
+        }
+
+        var buttons = document.querySelectorAll('.nav-tab-btn');
+        for (var j = 0; j < buttons.length; j++) {
+          var btn = buttons[j];
+          var isActive = btn.getAttribute('data-tab') === tabId;
+          btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+          if (isActive) {
+            btn.className = 'nav-tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition bg-indigo-600 text-white shadow-sm';
+          } else {
+            btn.className = 'nav-tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+          }
+        }
+
+        if (tabId === 'record') renderRecordTab();
+        if (tabId === 'write' && !writeCurrentItem && !reviewSession.active) {
+          fetchAndApplyRandomWord('write');
+        }
+        if (tabId === 'read' && !readCurrentItem && !reviewSession.active) {
+          fetchAndApplyRandomWord('read');
+        }
+        if (tabId === 'memorize' && !memCurrentItem && !reviewSession.active) {
+          fetchAndApplyRandomWord('memorize');
+        }
+        window.scrollTo(0, 0);
+      }
+      window.switchTab = switchTab;
+
+      function applyTheme(theme) {
+        var isDark = theme === 'dark';
+        document.documentElement.classList.toggle('dark', isDark);
+        var icon = $('themeIcon');
+        if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+      }
+
+      // 다중 폴백 번역 헬퍼 (MyMemory -> Google Translate JSON)
+      async function translateText(text, sourceLang, targetLang) {
+        var clean = String(text || '').trim();
+        if (!clean) return { primary: '', alternatives: [] };
+
+        // 1순위: MyMemory API
+        try {
+          var res = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(clean) + '&langpair=' + encodeURIComponent(sourceLang + '|' + targetLang));
+          if (res.ok) {
+            var data = await res.json();
+            var primary = (data && data.responseData && data.responseData.translatedText) ? String(data.responseData.translatedText).trim() : '';
+            var alts = [];
+            var matches = (data && Array.isArray(data.matches)) ? data.matches : [];
+            for (var i = 0; i < matches.length; i++) {
+              var cand = String((matches[i] && matches[i].translation) || '').trim();
+              if (cand && cand.toLowerCase() !== primary.toLowerCase() && cand.length <= 40 && alts.indexOf(cand) === -1) {
+                alts.push(cand);
+              }
+              if (alts.length >= 6) break;
+            }
+            if (primary && primary.indexOf('MYMEMORY WARNING') === -1) {
+              return { primary: primary, alternatives: alts };
+            }
+          }
+        } catch (e) {}
+
+        // 2순위 폴백: Google Translate 비공식 JSON 엔드포인트
+        try {
+          var gRes = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + encodeURIComponent(sourceLang) + '&tl=' + encodeURIComponent(targetLang) + '&dt=t&q=' + encodeURIComponent(clean));
+          if (gRes.ok) {
+            var gData = await gRes.json();
+            if (Array.isArray(gData) && Array.isArray(gData[0])) {
+              var joined = gData[0].map(function (seg) { return seg && seg[0] ? seg[0] : ''; }).join('').trim();
+              if (joined) {
+                return { primary: joined, alternatives: [] };
+              }
+            }
+          }
+        } catch (e) {}
+
+        return { primary: '', alternatives: [] };
+      }
+
+      // 다중 폴백 TTS 엔진 (Web Speech API -> Dictionary API Audio -> Google Translate TTS)
+      function playAudioUrl(url) {
+        return new Promise(function (resolve, reject) {
+          try {
+            if (ttsAudio) {
+              ttsAudio.pause();
+              ttsAudio = null;
+            }
+            var audio = new Audio(url);
+            audio.preload = 'auto';
+            ttsAudio = audio;
+            audio.onended = function () { resolve(true); };
+            audio.onerror = function () { reject(new Error('Audio failed')); };
+            var p = audio.play();
+            if (p && typeof p.then === 'function') {
+              p.then(function () { resolve(true); }).catch(reject);
+            } else {
+              resolve(true);
+            }
+          } catch (e) {
+            reject(e);
+          }
+        });
+      }
+
+      async function speakEnglish(text, preferredAudioUrl) {
+        var clean = String(text || '').trim();
+        if (!clean) return;
+
+        // 1순위: Web Speech API
+        if (typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined') {
+          try {
+            window.speechSynthesis.cancel();
+            var utter = new window.SpeechSynthesisUtterance(clean);
+            utter.lang = 'en-US';
+            utter.rate = 0.95;
+            var voices = cachedVoices.length ? cachedVoices : (window.speechSynthesis.getVoices() || []);
+            var enVoice = voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('en-us') === 0; })
+              || voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('en') === 0; });
+            if (enVoice) utter.voice = enVoice;
+
+            var started = false;
+            utter.onstart = function () { started = true; };
+            window.speechSynthesis.speak(utter);
+
+            await new Promise(function (r) { setTimeout(r, 380); });
+            if (started || window.speechSynthesis.speaking) return;
+          } catch (e) {}
+        }
+
+        // 2순위: Free Dictionary API 실제 원어민 오디오
+        if (preferredAudioUrl) {
+          try {
+            await playAudioUrl(preferredAudioUrl);
+            return;
+          } catch (e) {}
+        }
+        if (/^[a-zA-Z-]+$/.test(clean)) {
+          try {
+            var res = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(clean.toLowerCase()));
+            if (res.ok) {
+              var data = await res.json();
+              var phonetics = (data && data[0] && data[0].phonetics) || [];
+              var audioObj = phonetics.find(function (p) { return p && p.audio; });
+              if (audioObj && audioObj.audio) {
+                await playAudioUrl(audioObj.audio);
+                return;
+              }
+            }
+          } catch (e) {}
+        }
+
+        // 3순위: Google Translate TTS 오디오
+        try {
+          var gtUrl = 'https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=' + encodeURIComponent(clean.slice(0, 180));
+          await playAudioUrl(gtUrl);
+        } catch (e) {
+          showToast('이 환경에서는 음성 재생이 제한되어 있습니다.', 'error');
+        }
+      }
+      window.speakEnglish = speakEnglish;
+
+      // 무한 랜덤 영단어 API 엔진 (Datamuse -> Free Dictionary API -> 다중 폴백 한영 번역)
+      async function fetchRandomEnglishWordFromApi() {
+        var letters = 'abcdefghijklmnopqrstuvwxyz';
+        var randLetter1 = letters.charAt(Math.floor(Math.random() * letters.length));
+        var randLetter2 = letters.charAt(Math.floor(Math.random() * letters.length));
+        var pattern = randLetter1 + '*' + randLetter2;
+
+        var candidates = [];
+        try {
+          var dmRes = await fetch('https://api.datamuse.com/words?sp=' + encodeURIComponent(pattern) + '&max=30');
+          if (dmRes.ok) {
+            var dmData = await dmRes.json();
+            if (Array.isArray(dmData)) {
+              candidates = dmData
+                .map(function (o) { return String(o.word || '').toLowerCase().trim(); })
+                .filter(function (w) { return /^[a-z]{3,14}$/.test(w); });
+            }
+          }
+        } catch (e) {}
+
+        for (var s = candidates.length - 1; s > 0; s--) {
+          var rIdx = Math.floor(Math.random() * (s + 1));
+          var tmp = candidates[s];
+          candidates[s] = candidates[rIdx];
+          candidates[rIdx] = tmp;
+        }
+
+        var pickedWord = null;
+        var exampleSentence = '';
+        var englishDef = '';
+        var audioUrl = '';
+
+        var tryList = candidates.slice(0, 6);
+        for (var i = 0; i < tryList.length; i++) {
+          var cw = tryList[i];
+          try {
+            var dr = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(cw));
+            if (!dr.ok) continue;
+            var ddata = await dr.json();
+            var entry = ddata && ddata[0];
+            if (!entry) continue;
+
+            var phonetics = entry.phonetics || [];
+            var phAudio = phonetics.find(function (p) { return p && p.audio; });
+            audioUrl = phAudio ? phAudio.audio : '';
+
+            var meanings = entry.meanings || [];
+            var defWithEx = null;
+            var firstDef = null;
+            for (var m = 0; m < meanings.length; m++) {
+              var defs = meanings[m].definitions || [];
+              for (var d = 0; d < defs.length; d++) {
+                if (!firstDef && defs[d].definition) firstDef = defs[d];
+                if (!defWithEx && defs[d].example) defWithEx = defs[d];
+              }
+            }
+            var chosenDef = defWithEx || firstDef;
+            englishDef = (chosenDef && chosenDef.definition) || '';
+            exampleSentence = (defWithEx && defWithEx.example) || ('Try using the word "' + entry.word + '" in your own sentence today.');
+            pickedWord = entry.word;
+            break;
+          } catch (e) {}
+        }
+
+        if (!pickedWord) {
+          throw new Error('Could not fetch a random word');
+        }
+
+        var trResult = await translateText(pickedWord, 'en', 'ko');
+        var koMeaning = (trResult.primary && trResult.primary.toLowerCase() !== pickedWord.toLowerCase())
+          ? trResult.primary
+          : (englishDef || pickedWord);
+
+        return {
+          id: 'rnd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          word: pickedWord,
+          meaning: String(koMeaning).slice(0, 80),
+          sentence: String(exampleSentence),
+          audioUrl: audioUrl,
+          status: { write: false, read: false, memorize: false }
+        };
+      }
+
+      async function fetchAndApplyRandomWord(targetTab) {
+        if (targetTab === 'write') {
+          $('writeLoadingBox').classList.remove('hidden');
+          $('writeErrorBox').classList.add('hidden');
+          $('writeActiveArea').classList.add('hidden');
+        } else if (targetTab === 'memorize') {
+          $('memLoadingBox').classList.remove('hidden');
+          $('memErrorBox').classList.add('hidden');
+          $('memActiveArea').classList.add('hidden');
+        } else if (targetTab === 'read') {
+          $('readInfoWord').textContent = '불러오는 중...';
+          $('readInfoMeaning').textContent = '';
+          $('readTargetInput').value = '';
+        }
+
+        try {
+          var item = await fetchRandomEnglishWordFromApi();
+          if (targetTab === 'write') {
+            $('writeLoadingBox').classList.add('hidden');
+            $('writeActiveArea').classList.remove('hidden');
+            loadWriteTarget(item);
+          } else if (targetTab === 'read') {
+            loadReadTarget(item);
+          } else if (targetTab === 'memorize') {
+            $('memLoadingBox').classList.add('hidden');
+            $('memActiveArea').classList.remove('hidden');
+            loadMemorizeTarget(item);
+          }
+        } catch (e) {
+          if (targetTab === 'write') {
+            $('writeLoadingBox').classList.add('hidden');
+            $('writeErrorBox').classList.remove('hidden');
+          } else if (targetTab === 'memorize') {
+            $('memLoadingBox').classList.add('hidden');
+            $('memErrorBox').classList.remove('hidden');
+          } else if (targetTab === 'read') {
+            $('readInfoWord').textContent = '불러오기 실패';
+            $('readInfoMeaning').textContent = '네트워크를 확인하고 다시 눌러주세요.';
+          }
+          showToast('랜덤 단어를 불러오지 못했습니다. 다시 시도해 주세요.', 'error');
+        }
+      }
+
+      // 복습 세션 제어
+      function updateReviewBanner() {
+        var banner = $('reviewProgressBanner');
+        if (!reviewSession.active || !reviewSession.items.length) {
+          banner.classList.add('hidden');
+          return;
+        }
+        var labelMap = { write: '✍️ 쓰기 복습 중', read: '🎤 읽기 복습 중', memorize: '🧠 외우기 복습 중' };
+        $('reviewModeBadge').textContent = labelMap[reviewSession.mode] || '복습 중';
+        $('reviewCounterText').textContent = (reviewSession.index + 1) + ' / ' + reviewSession.items.length;
+        banner.classList.remove('hidden');
+      }
+
+      function applyCurrentReviewItem() {
+        if (!reviewSession.active || !reviewSession.items.length) return;
+        var item = reviewSession.items[reviewSession.index];
+        updateReviewBanner();
+        if (reviewSession.mode === 'write') {
+          $('writeLoadingBox').classList.add('hidden');
+          $('writeErrorBox').classList.add('hidden');
+          $('writeActiveArea').classList.remove('hidden');
+          loadWriteTarget(item);
+        } else if (reviewSession.mode === 'read') {
+          loadReadTarget(item);
+        } else if (reviewSession.mode === 'memorize') {
+          $('memLoadingBox').classList.add('hidden');
+          $('memErrorBox').classList.add('hidden');
+          $('memActiveArea').classList.remove('hidden');
+          loadMemorizeTarget(item);
+        }
+      }
+
+      function startReviewSession(mode) {
+        if (!savedWords.length) {
+          showToast('먼저 내 기록에 단어를 저장해 주세요.', 'error');
+          return;
+        }
+        reviewSession.active = true;
+        reviewSession.mode = mode;
+        reviewSession.items = savedWords.slice();
+        reviewSession.index = 0;
+        $('reviewModal').classList.add('hidden');
+        switchTab(mode);
+        applyCurrentReviewItem();
+        showToast(reviewSession.items.length + '개 단어 복습을 시작합니다!', 'success');
+      }
+
+      function exitReviewSession() {
+        reviewSession.active = false;
+        reviewSession.mode = null;
+        reviewSession.items = [];
+        reviewSession.index = 0;
+        updateReviewBanner();
+        showToast('복습 모드를 종료했습니다.', 'info');
+      }
+
+      // 1. 기록 탭 렌더링
+      function renderRecordTab() {
+        var statsGrid = $('statsGrid');
+        var listEl = $('wordList');
+        if (!statsGrid || !listEl) return;
+
+        var total = savedWords.length;
+        var writeDone = savedWords.filter(function (w) { return w.status && w.status.write; }).length;
+        var readDone = savedWords.filter(function (w) { return w.status && w.status.read; }).length;
+        var memDone = savedWords.filter(function (w) { return w.status && w.status.memorize; }).length;
+
+        statsGrid.innerHTML =
+          '<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">' +
+            '<div class="text-xs text-slate-500">전체 단어</div><div class="text-2xl font-extrabold mt-1">' + total + '</div></div>' +
+          '<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">' +
+            '<div class="text-xs text-slate-500">쓰기 완료</div><div class="text-2xl font-extrabold mt-1 text-indigo-600 dark:text-indigo-400">' + writeDone + '</div></div>' +
+          '<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">' +
+            '<div class="text-xs text-slate-500">읽기 완료</div><div class="text-2xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400">' + readDone + '</div></div>' +
+          '<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">' +
+            '<div class="text-xs text-slate-500">외우기 완료</div><div class="text-2xl font-extrabold mt-1 text-violet-600 dark:text-violet-400">' + memDone + '</div></div>';
+
+        var query = ($('searchRecordInput').value || '').trim().toLowerCase();
+        var filterMode = $('filterRecordSelect').value || 'all';
+
+        var filtered = savedWords.filter(function (w) {
+          var matchText = !query ||
+            w.word.toLowerCase().indexOf(query) !== -1 ||
+            w.meaning.toLowerCase().indexOf(query) !== -1 ||
+            (w.sentence || '').toLowerCase().indexOf(query) !== -1;
+          var allDone = Boolean(w.status && w.status.write && w.status.read && w.status.memorize);
+          var matchFilter = filterMode === 'all' || (filterMode === 'completed' ? allDone : !allDone);
+          return matchText && matchFilter;
+        });
+
+        if (!filtered.length) {
+          listEl.innerHTML = '<div class="col-span-full text-center py-12 px-4 text-slate-500 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2">' +
+            '<p class="font-bold text-slate-700 dark:text-slate-200">' + (savedWords.length === 0 ? '아직 저장된 단어가 없습니다.' : '검색 조건에 맞는 단어가 없습니다.') + '</p>' +
+            '<p class="text-xs sm:text-sm">' + (savedWords.length === 0 ? '쓰기·읽기·외우기·사전에서 ⭐ 내 기록에 저장을 누르거나 위 입력창에서 직접 추가하면 이곳에 저장됩니다.' : '다른 검색어나 필터를 선택해 보세요.') + '</p>' +
+            '</div>';
+          return;
+        }
+
+        function badge(label, done) {
+          return '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ' +
+            (done ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400') +
+            '">' + label + ': ' + (done ? '완료' : '진행') + '</span>';
+        }
+
+        listEl.innerHTML = filtered.map(function (w) {
+          var safeWord = escapeHtml(w.word);
+          var safeId = escapeHtml(w.id);
+          return '<article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3">' +
+            '<div class="space-y-1.5">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<div class="min-w-0">' +
+                  '<h3 class="text-xl font-extrabold text-slate-900 dark:text-white break-words">' + safeWord + '</h3>' +
+                  '<p class="text-sm font-semibold text-indigo-600 dark:text-indigo-400">' + escapeHtml(w.meaning) + '</p>' +
+                '</div>' +
+                '<button type="button" data-action="speak" data-word="' + safeWord + '" data-audio="' + escapeHtml(w.audioUrl || '') + '" class="word-action-btn p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm shrink-0">🔊</button>' +
+              '</div>' +
+              (w.sentence ? '<p class="text-sm text-slate-600 dark:text-slate-400">' + escapeHtml(w.sentence) + '</p>' : '') +
+              '<div class="flex flex-wrap gap-1.5 pt-1">' +
+                badge('쓰기', w.status && w.status.write) +
+                badge('읽기', w.status && w.status.read) +
+                badge('외우기', w.status && w.status.memorize) +
+              '</div>' +
+            '</div>' +
+            '<div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800">' +
+              '<div class="flex flex-wrap gap-1.5">' +
+                '<button type="button" data-action="practice" data-mode="write" data-id="' + safeId + '" class="word-action-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:text-indigo-300">쓰기</button>' +
+                '<button type="button" data-action="practice" data-mode="read" data-id="' + safeId + '" class="word-action-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:text-emerald-300">읽기</button>' +
+                '<button type="button" data-action="practice" data-mode="memorize" data-id="' + safeId + '" class="word-action-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-violet-50 text-violet-700 hover:bg-violet-100 dark:bg-violet-950/70 dark:text-violet-300">외우기</button>' +
+              '</div>' +
+              '<div class="flex gap-1.5">' +
+                '<button type="button" data-action="edit" data-id="' + safeId + '" class="word-action-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">수정</button>' +
+                '<button type="button" data-action="delete" data-id="' + safeId + '" class="word-action-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">삭제</button>' +
+              '</div>' +
+            '</div>' +
+          '</article>';
+        }).join('');
+      }
+
+      function resetWordForm() {
+        $('editWordId').value = '';
+        $('wordForm').reset();
+        $('formTitle').textContent = '새 단어 / 문장 기록';
+        $('btnCancelEdit').classList.add('hidden');
+      }
+
+      // 2. 쓰기 탭
+      function loadWriteTarget(item) {
+        if (!item) return;
+        writeCurrentItem = item;
+        writeTypoCount = 0;
+        $('writeTypoCount').textContent = '0';
+        $('writeTargetWord').textContent = item.word;
+        $('writeTargetMeaning').textContent = item.meaning;
+        $('writeTargetSentence').textContent = item.sentence || '';
+        $('writeInput').value = '';
+        $('writeStatusBanner').classList.add('hidden');
+        renderWriteFeedback('');
+      }
+
+      function renderWriteFeedback(typed) {
+        var item = writeCurrentItem;
+        if (!item) return;
+        var target = item.word;
+        var len = Math.max(target.length, typed.length);
+        var html = '';
+        for (var i = 0; i < len; i++) {
+          var tChar = target[i] || '';
+          var uChar = typed[i];
+          if (uChar === undefined) {
+            html += '<span class="px-2 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-700 text-slate-500">' + escapeHtml(tChar) + '</span>';
+          } else if (uChar.toLowerCase() === tChar.toLowerCase()) {
+            html += '<span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">' + escapeHtml(uChar) + '</span>';
+          } else {
+            html += '<span class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">' + escapeHtml(uChar) + '</span>';
+          }
+        }
+        $('writeCharFeedback').innerHTML = html;
+      }
+
+      // 3. 읽기 탭
+      function loadReadTarget(item) {
+        if (!item) return;
+        readCurrentItem = item;
+        $('readInfoWord').textContent = item.word;
+        $('readInfoMeaning').textContent = '— ' + (item.meaning || '');
+        $('readTargetInput').value = item.sentence || item.word;
+        $('readResultBox').classList.add('hidden');
+        $('manualSpeechInput').value = '';
+      }
+
+      function normalizeWords(text) {
+        return String(text || '').toLowerCase().replace(/[^a-z0-9'\s]/g, ' ').split(/\s+/).filter(Boolean);
+      }
+
+      function comparePronunciation(targetText, spokenText) {
+        var targetWords = normalizeWords(targetText);
+        var spokenWords = normalizeWords(spokenText);
+        if (!targetWords.length) return;
+        var matched = 0;
+        var badges = targetWords.map(function (tw, i) {
+          var sw = spokenWords[i] || '';
+          if (sw === tw) {
+            matched += 1;
+            return '<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">' + escapeHtml(tw) + '</span>';
+          }
+          return '<span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 underline decoration-2">' + escapeHtml(tw) + '</span>';
+        });
+        var acc = Math.round((matched / targetWords.length) * 100);
+        $('readAccuracy').textContent = String(acc);
+        $('readDiffWords').innerHTML = badges.join('');
+        $('recognizedText').textContent = spokenText || '(인식된 내용 없음)';
+        $('readResultBox').classList.remove('hidden');
+
+        if (acc >= 70 && readCurrentItem) {
+          saveItemToRecords(readCurrentItem, 'read', false);
+        }
+      }
+
+      // 4. 외우기 탭
+      function loadMemorizeTarget(item) {
+        if (!item) return;
+        memCurrentItem = item;
+        memShowMeaning = true;
+        $('memMeaning').textContent = item.meaning;
+        $('memHintText').textContent = '';
+        $('memInput').value = '';
+        $('memFeedback').classList.add('hidden');
+      }
+
+      // 5. 사전 탭 (한글 → 영어 / 영어 → 한글 다중 폴백 검색)
+      async function lookupEnglishEntry(englishWord, displayKoMeaning, altChips) {
+        var apiEl = $('dictApiResults');
+        var cleanEn = String(englishWord || '').trim().toLowerCase().replace(/[^a-z\s'-]/g, '').trim();
+        var primaryToken = cleanEn.split(/\s+/)[0] || cleanEn;
+
+        var chipsHtml = '';
+        if (Array.isArray(altChips) && altChips.length > 0) {
+          chipsHtml =
+            '<div class="flex flex-wrap items-center gap-1.5 pt-1">' +
+              '<span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">유사/다른 번역:</span>' +
+              altChips.map(function (chip) {
+                return '<button type="button" data-alt-word="' + escapeHtml(chip) + '" class="dict-alt-chip px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200 dark:border-sky-800 transition">' + escapeHtml(chip) + '</button>';
+              }).join('') +
+            '</div>';
+        }
+
+        try {
+          var res = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(primaryToken));
+          if (!res.ok) throw new Error('Not found');
+          var data = await res.json();
+          var entry = Array.isArray(data) ? data[0] : null;
+          if (!entry) throw new Error('Empty');
+
+          var phonetic = entry.phonetic || '';
+          var phAudio = (entry.phonetics || []).find(function (p) { return p && p.audio; });
+          var audioUrl = phAudio ? phAudio.audio : '';
+          var meanings = (entry.meanings || []).slice(0, 3);
+          var firstDef = (meanings[0] && meanings[0].definitions && meanings[0].definitions[0] && meanings[0].definitions[0].definition) || '';
+          var firstExObj = meanings[0] && meanings[0].definitions && meanings[0].definitions.find(function (d) { return d && d.example; });
+          var firstEx = (firstExObj && firstExObj.example) || '';
+
+          var koMeaning = displayKoMeaning;
+          if (!koMeaning) {
+            var tr = await translateText(entry.word, 'en', 'ko');
+            koMeaning = tr.primary || firstDef;
+          }
+
+          apiEl.innerHTML =
+            '<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4">' +
+              '<div class="flex flex-wrap items-center justify-between gap-3">' +
+                '<div>' +
+                  '<h3 class="text-2xl font-extrabold">' + escapeHtml(entry.word) + '</h3>' +
+                  '<p class="text-sm font-semibold text-sky-600 dark:text-sky-400">' + escapeHtml(koMeaning) + '</p>' +
+                  (phonetic ? '<p class="text-xs font-mono text-slate-500">' + escapeHtml(phonetic) + '</p>' : '') +
+                '</div>' +
+                '<div class="flex flex-wrap gap-2">' +
+                  '<button type="button" id="btnDictSpeak" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold">🔊 발음 재생</button>' +
+                  '<button type="button" id="btnDictAdd" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold">⭐ 내 기록에 추가</button>' +
+                '</div>' +
+              '</div>' +
+              chipsHtml +
+              '<div class="space-y-3">' +
+                meanings.map(function (m) {
+                  return '<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5">' +
+                    '<span class="inline-block px-2 py-0.5 rounded-md text-xs font-bold bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300">' + escapeHtml(m.partOfSpeech) + '</span>' +
+                    '<ul class="list-disc list-inside text-sm space-y-1 text-slate-700 dark:text-slate-200">' +
+                      (m.definitions || []).slice(0, 2).map(function (d) {
+                        return '<li>' + escapeHtml(d.definition) + (d.example ? '<div class="text-xs text-slate-500 ml-4">예문: "' + escapeHtml(d.example) + '"</div>' : '') + '</li>';
+                      }).join('') +
+                    '</ul></div>';
+                }).join('') +
+              '</div>' +
+            '</div>';
+
+          $('btnDictSpeak').addEventListener('click', function () { speakEnglish(entry.word, audioUrl); });
+          $('btnDictAdd').addEventListener('click', function () {
+            saveItemToRecords({ word: entry.word, meaning: String(koMeaning || entry.word).slice(0, 80), sentence: firstEx, audioUrl: audioUrl }, null, true);
+            showToast('"' + entry.word + '" 단어가 내 기록에 추가되었습니다.', 'success');
+          });
+        } catch (e) {
+          if (displayKoMeaning && cleanEn) {
+            apiEl.innerHTML =
+              '<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-3">' +
+                '<div class="flex flex-wrap items-center justify-between gap-3">' +
+                  '<div>' +
+                    '<h3 class="text-2xl font-extrabold">' + escapeHtml(cleanEn) + '</h3>' +
+                    '<p class="text-sm font-semibold text-sky-600 dark:text-sky-400">' + escapeHtml(displayKoMeaning) + '</p>' +
+                  '</div>' +
+                  '<div class="flex flex-wrap gap-2">' +
+                    '<button type="button" id="btnDictSpeak" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold">🔊 발음 재생</button>' +
+                    '<button type="button" id="btnDictAdd" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold">⭐ 내 기록에 추가</button>' +
+                  '</div>' +
+                '</div>' +
+                chipsHtml +
+                '<p class="text-xs text-slate-500">영영 사전 상세 예문은 없지만 번역 결과는 바로 발음 재생 및 저장이 가능합니다.</p>' +
+              '</div>';
+
+            $('btnDictSpeak').addEventListener('click', function () { speakEnglish(cleanEn, ''); });
+            $('btnDictAdd').addEventListener('click', function () {
+              saveItemToRecords({ word: cleanEn, meaning: String(displayKoMeaning).slice(0, 80), sentence: '', audioUrl: '' }, null, true);
+              showToast('"' + cleanEn + '" 단어가 내 기록에 추가되었습니다.', 'success');
+            });
+          } else {
+            apiEl.innerHTML = '<div class="bg-white dark:bg-slate-900 rounded-2xl border border-amber-300 dark:border-amber-700 p-5 text-sm text-amber-800 dark:text-amber-200">오프라인 상태이거나 사전에 없는 단어입니다. 위 내 기록 검색을 이용해 주세요.</div>';
+          }
+        }
+
+        var chipBtns = apiEl.querySelectorAll('.dict-alt-chip');
+        for (var c = 0; c < chipBtns.length; c++) {
+          chipBtns[c].addEventListener('click', function () {
+            var nextWord = this.getAttribute('data-alt-word');
+            if (nextWord) {
+              $('dictSearchInput').value = nextWord;
+              lookupEnglishEntry(nextWord, displayKoMeaning, altChips);
+            }
+          });
+        }
+      }
+
+      async function runDictionarySearch(query) {
+        var trimmed = String(query || '').trim();
+        if (!trimmed) return;
+        var qLower = trimmed.toLowerCase();
+
+        var localMatches = savedWords.filter(function (w) {
+          return w.word.toLowerCase().indexOf(qLower) !== -1 || w.meaning.toLowerCase().indexOf(qLower) !== -1;
+        });
+
+        var localEl = $('dictLocalResults');
+        if (localMatches.length) {
+          localEl.innerHTML = '<h3 class="text-sm font-bold text-slate-500">내 기록에서 일치하는 단어 (' + localMatches.length + ')</h3>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+            localMatches.map(function (w) {
+              return '<div class="bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 rounded-2xl p-4 flex items-center justify-between gap-2">' +
+                '<div><div class="font-extrabold text-indigo-700 dark:text-indigo-300">' + escapeHtml(w.word) + '</div>' +
+                '<div class="text-sm text-slate-700 dark:text-slate-300">' + escapeHtml(w.meaning) + '</div></div>' +
+                '<button type="button" data-action="speak" data-word="' + escapeHtml(w.word) + '" data-audio="' + escapeHtml(w.audioUrl || '') + '" class="word-action-btn px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">🔊</button></div>';
+            }).join('') + '</div>';
+        } else {
+          localEl.innerHTML = '<div class="text-xs text-slate-500">내 기록에 일치하는 단어가 없습니다.</div>';
+        }
+
+        var apiEl = $('dictApiResults');
+        var isKorean = /[ㄱ-ㅎ|ㅏ-ㅣ|가-힣]/.test(trimmed);
+
+        if (isKorean) {
+          apiEl.innerHTML = '<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 text-sm text-slate-500">한국어 뜻으로 영단어를 검색 중...</div>';
+          var tr = await translateText(trimmed, 'ko', 'en');
+          var cleanPrimary = String(tr.primary || '').toLowerCase().replace(/[^a-z\s'-]/g, '').trim();
+          var altList = (tr.alternatives || [])
+            .map(function (a) { return String(a).toLowerCase().replace(/[^a-z\s'-]/g, '').trim(); })
+            .filter(function (a) { return a && a !== cleanPrimary; });
+
+          if (!cleanPrimary) {
+            apiEl.innerHTML = '<div class="bg-white dark:bg-slate-900 rounded-2xl border border-amber-300 dark:border-amber-700 p-5 text-sm text-amber-800 dark:text-amber-200">번역 API 연결에 실패했습니다. 네트워크를 확인하거나 잠시 후 다시 시도해 주세요.</div>';
+            return;
+          }
+          await lookupEnglishEntry(cleanPrimary, trimmed, altList);
+        } else {
+          apiEl.innerHTML = '<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 text-sm text-slate-500">사전 API 검색 중...</div>';
+          await lookupEnglishEntry(qLower, '', []);
+        }
+      }
+
+      // 안전한 앱 초기화
+      function initApp() {
+        try {
+          applyTheme(safeGetStorage(THEME_KEY) || 'light');
+          savedWords = loadSavedWords();
+
+          if (typeof window.speechSynthesis !== 'undefined') {
+            try {
+              cachedVoices = window.speechSynthesis.getVoices() || [];
+              window.speechSynthesis.onvoiceschanged = function () {
+                try { cachedVoices = window.speechSynthesis.getVoices() || []; } catch (e) {}
+              };
+            } catch (e) {}
+          }
+
+          var navBtns = document.querySelectorAll('.nav-tab-btn');
+          for (var i = 0; i < navBtns.length; i++) {
+            navBtns[i].addEventListener('click', function () {
+              switchTab(this.getAttribute('data-tab'));
+            });
+          }
+
+          // 복습 모달 이벤트
+          $('btnOpenReviewModal').addEventListener('click', function () {
+            if (!savedWords.length) {
+              showToast('내 기록에 저장된 단어가 없습니다. 먼저 단어를 저장해 주세요.', 'error');
+              return;
+            }
+            $('reviewModalCount').textContent = String(savedWords.length);
+            $('reviewModal').classList.remove('hidden');
+          });
+          $('btnCloseReviewModal').addEventListener('click', function () {
+            $('reviewModal').classList.add('hidden');
+          });
+          $('reviewModal').addEventListener('click', function (e) {
+            if (e.target === $('reviewModal')) $('reviewModal').classList.add('hidden');
+          });
+          var modeBtns = document.querySelectorAll('.review-mode-btn');
+          for (var m = 0; m < modeBtns.length; m++) {
+            modeBtns[m].addEventListener('click', function () {
+              startReviewSession(this.getAttribute('data-review-mode'));
+            });
+          }
+
+          // 복습 배너 이전/다음/종료
+          $('btnReviewPrev').addEventListener('click', function () {
+            if (!reviewSession.active) return;
+            reviewSession.index = (reviewSession.index - 1 + reviewSession.items.length) % reviewSession.items.length;
+            applyCurrentReviewItem();
+          });
+          $('btnReviewNext').addEventListener('click', function () {
+            if (!reviewSession.active) return;
+            reviewSession.index = (reviewSession.index + 1) % reviewSession.items.length;
+            applyCurrentReviewItem();
+          });
+          $('btnReviewExit').addEventListener('click', exitReviewSession);
+
+          // 동적 카드 버튼 위임
+          document.body.addEventListener('click', function (e) {
+            var btn = e.target.closest('.word-action-btn');
+            if (!btn) return;
+            var action = btn.getAttribute('data-action');
+            if (action === 'speak') {
+              speakEnglish(btn.getAttribute('data-word'), btn.getAttribute('data-audio'));
+            } else if (action === 'practice') {
+              var mode = btn.getAttribute('data-mode');
+              var pItem = savedWords.find(function (w) { return w.id === btn.getAttribute('data-id'); });
+              if (!pItem) return;
+              reviewSession.active = false;
+              updateReviewBanner();
+              switchTab(mode);
+              if (mode === 'write') {
+                $('writeLoadingBox').classList.add('hidden');
+                $('writeErrorBox').classList.add('hidden');
+                $('writeActiveArea').classList.remove('hidden');
+                loadWriteTarget(pItem);
+              } else if (mode === 'read') {
+                loadReadTarget(pItem);
+              } else if (mode === 'memorize') {
+                $('memLoadingBox').classList.add('hidden');
+                $('memErrorBox').classList.add('hidden');
+                $('memActiveArea').classList.remove('hidden');
+                loadMemorizeTarget(pItem);
+              }
+            } else if (action === 'edit') {
+              var item = savedWords.find(function (w) { return w.id === btn.getAttribute('data-id'); });
+              if (!item) return;
+              $('editWordId').value = item.id;
+              $('inputWord').value = item.word;
+              $('inputMeaning').value = item.meaning;
+              $('inputSentence').value = item.sentence || '';
+              $('formTitle').textContent = '단어 수정';
+              $('btnCancelEdit').classList.remove('hidden');
+              $('inputWord').focus();
+            } else if (action === 'delete') {
+              var delId = btn.getAttribute('data-id');
+              savedWords = savedWords.filter(function (w) { return w.id !== delId; });
+              saveRecords();
+              renderRecordTab();
+              showToast('단어가 삭제되었습니다.', 'info');
+            }
+          });
+
+          // 테마 전환
+          $('btnThemeToggle').addEventListener('click', function () {
+            var isDark = document.documentElement.classList.contains('dark');
+            var next = isDark ? 'light' : 'dark';
+            applyTheme(next);
+            safeSetStorage(THEME_KEY, next);
+          });
+
+          // 기록 폼
+          $('wordForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var id = $('editWordId').value;
+            var word = $('inputWord').value.trim();
+            var meaning = $('inputMeaning').value.trim();
+            var sentence = $('inputSentence').value.trim();
+            if (!word || !meaning) return;
+            if (id) {
+              var t = savedWords.find(function (w) { return w.id === id; });
+              if (t) { t.word = word; t.meaning = meaning; t.sentence = sentence; }
+              showToast('단어가 수정되었습니다.', 'success');
+            } else {
+              savedWords.unshift({
+                id: 'rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                word: word, meaning: meaning, sentence: sentence, audioUrl: '',
+                status: { write: false, read: false, memorize: false }
+              });
+              showToast('새 단어가 기록되었습니다.', 'success');
+            }
+            saveRecords();
+            resetWordForm();
+            renderRecordTab();
+          });
+
+          $('btnCancelEdit').addEventListener('click', resetWordForm);
+          $('btnClearAllRecords').addEventListener('click', function () {
+            savedWords = [];
+            saveRecords();
+            renderRecordTab();
+            showToast('기록을 모두 초기화했습니다.', 'info');
+          });
+          $('searchRecordInput').addEventListener('input', renderRecordTab);
+          $('filterRecordSelect').addEventListener('change', renderRecordTab);
+
+          // 내보내기 / 가져오기
+          $('btnExportJson').addEventListener('click', function () {
+            var blob = new Blob([JSON.stringify(savedWords, null, 2)], { type: 'application/json' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'english-words-' + new Date().toISOString().slice(0, 10) + '.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('단어장 JSON을 내보냈습니다.', 'success');
+          });
+
+          $('importJsonInput').addEventListener('change', function (e) {
+            var file = e.target.files && e.target.files[0];
+            if (!file) return;
+            file.text().then(function (text) {
+              var imported = JSON.parse(text);
+              if (!Array.isArray(imported)) throw new Error('Invalid');
+              savedWords = imported.map(function (item, idx) {
+                return {
+                  id: item.id || ('imp-' + Date.now() + '-' + idx),
+                  word: String(item.word || '').trim(),
+                  meaning: String(item.meaning || '').trim(),
+                  sentence: String(item.sentence || '').trim(),
+                  audioUrl: String(item.audioUrl || '').trim(),
+                  status: {
+                    write: Boolean(item.status && item.status.write),
+                    read: Boolean(item.status && item.status.read),
+                    memorize: Boolean(item.status && item.status.memorize)
+                  }
+                };
+              }).filter(function (w) { return w.word && w.meaning; });
+              saveRecords();
+              renderRecordTab();
+              showToast(savedWords.length + '개 단어를 가져왔습니다.', 'success');
+            }).catch(function () {
+              showToast('올바른 단어장 JSON 파일이 아닙니다.', 'error');
+            }).finally(function () {
+              e.target.value = '';
+            });
+          });
+
+          // 쓰기 탭 이벤트
+          $('btnWriteSpeak').addEventListener('click', function () {
+            if (writeCurrentItem) speakEnglish(writeCurrentItem.word, writeCurrentItem.audioUrl);
+          });
+          $('btnWriteSaveCurrent').addEventListener('click', function () {
+            if (!writeCurrentItem) return;
+            saveItemToRecords(writeCurrentItem, null, true);
+            showToast('"' + writeCurrentItem.word + '" 단어를 내 기록에 저장했습니다.', 'success');
+          });
+          $('btnWriteClear').addEventListener('click', function () {
+            $('writeInput').value = '';
+            renderWriteFeedback('');
+            $('writeStatusBanner').classList.add('hidden');
+          });
+          $('btnWriteRandom').addEventListener('click', function () {
+            reviewSession.active = false;
+            updateReviewBanner();
+            fetchAndApplyRandomWord('write');
+          });
+          $('btnWriteRetry').addEventListener('click', function () { fetchAndApplyRandomWord('write'); });
+          $('btnWriteNext').addEventListener('click', function () {
+            if (reviewSession.active && reviewSession.mode === 'write') {
+              reviewSession.index = (reviewSession.index + 1) % reviewSession.items.length;
+              applyCurrentReviewItem();
+            } else {
+              fetchAndApplyRandomWord('write');
+            }
+          });
+          $('writeInput').addEventListener('input', function (e) {
+            var typed = e.target.value;
+            var item = writeCurrentItem;
+            if (!item) return;
+            var idx = typed.length - 1;
+            if (idx >= 0 && (typed[idx] || '').toLowerCase() !== (item.word[idx] || '').toLowerCase()) {
+              writeTypoCount += 1;
+              $('writeTypoCount').textContent = String(writeTypoCount);
+            }
+            renderWriteFeedback(typed);
+            var banner = $('writeStatusBanner');
+            if (typed.trim().toLowerCase() === item.word.toLowerCase()) {
+              saveItemToRecords(item, 'write', false);
+              banner.className = 'p-3.5 rounded-xl text-sm font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+              banner.textContent = '정확하게 따라 썼습니다! 다음 단어로 넘어갈 수 있습니다.';
+              banner.classList.remove('hidden');
+            } else {
+              banner.classList.add('hidden');
+            }
+          });
+
+          // 읽기 탭 이벤트
+          $('btnReadSpeak').addEventListener('click', function () {
+            speakEnglish($('readTargetInput').value.trim(), readCurrentItem ? readCurrentItem.audioUrl : '');
+          });
+          $('btnReadRandom').addEventListener('click', function () {
+            reviewSession.active = false;
+            updateReviewBanner();
+            fetchAndApplyRandomWord('read');
+          });
+          $('btnReadSaveCurrent').addEventListener('click', function () {
+            var target = $('readTargetInput').value.trim();
+            if (readCurrentItem) {
+              saveItemToRecords(readCurrentItem, null, true);
+              showToast('"' + readCurrentItem.word + '" 단어를 내 기록에 저장했습니다.', 'success');
+            } else if (target) {
+              saveItemToRecords({ word: target.slice(0, 30), meaning: '직접 입력 문장', sentence: target }, null, true);
+              showToast('문장을 내 기록에 저장했습니다.', 'success');
+            }
+          });
+          $('btnManualCompare').addEventListener('click', function () {
+            comparePronunciation($('readTargetInput').value, $('manualSpeechInput').value);
+          });
+
+          var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+          $('btnMicToggle').addEventListener('click', function () {
+            var micStatus = $('micStatusText');
+            var btnMic = $('btnMicToggle');
+            if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+              micStatus.textContent = '음성인식은 HTTPS 환경(GitHub Pages)에서만 동작합니다. 아래 수동 비교를 이용해 주세요.';
+            }
+            if (!SpeechRecognition) {
+              micStatus.textContent = '이 브라우저는 음성인식을 지원하지 않습니다. 아래 수동 비교를 이용해 주세요.';
+              showToast('음성인식 미지원 브라우저입니다.', 'error');
+              return;
+            }
+            if (isListening && recognition) {
+              recognition.stop();
+              return;
+            }
+            try {
+              recognition = new SpeechRecognition();
+              recognition.lang = 'en-US';
+              recognition.interimResults = true;
+              recognition.continuous = false;
+              recognition.maxAlternatives = 1;
+              recognition.onstart = function () {
+                isListening = true;
+                btnMic.classList.add('listening-pulse', 'bg-rose-600', 'hover:bg-rose-700');
+                btnMic.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+                btnMic.textContent = '⏹ 듣는 중... (누르면 중지)';
+                micStatus.textContent = '마이크에 대고 문장을 읽어주세요.';
+              };
+              recognition.onresult = function (event) {
+                var res = event.results[event.results.length - 1];
+                var transcript = res[0].transcript;
+                $('manualSpeechInput').value = transcript;
+                if (res.isFinal) {
+                  comparePronunciation($('readTargetInput').value, transcript);
+                } else {
+                  micStatus.textContent = '인식 중: "' + transcript + '"';
+                }
+              };
+              recognition.onerror = function (event) {
+                var map = {
+                  'no-speech': '음성이 감지되지 않았습니다. 다시 읽어주세요.',
+                  'not-allowed': '마이크 권한이 거부되었습니다. 주소창에서 마이크를 허용하고 HTTPS(GitHub Pages)로 접속해 주세요.',
+                  'network': '네트워크 오류로 음성인식에 실패했습니다. 수동 비교를 이용해 주세요.',
+                  'aborted': '음성인식이 중단되었습니다.'
+                };
+                var msg = map[event.error] || ('음성인식 오류 (' + event.error + '). Chrome/Edge HTTPS 환경에서 이용해 주세요.');
+                micStatus.textContent = msg;
+                showToast(msg, 'error');
+              };
+              recognition.onend = function () {
+                isListening = false;
+                btnMic.classList.remove('listening-pulse', 'bg-rose-600', 'hover:bg-rose-700');
+                btnMic.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+                btnMic.textContent = '🎤 마이크 켜고 읽기';
+              };
+              recognition.start();
+            } catch (e) {
+              micStatus.textContent = '음성인식을 시작할 수 없습니다. 수동 비교를 이용해 주세요.';
+            }
+          });
+
+          // 외우기 탭 이벤트
+          $('btnMemSpeak').addEventListener('click', function () {
+            if (memCurrentItem) speakEnglish(memCurrentItem.word, memCurrentItem.audioUrl);
+          });
+          $('btnMemToggleMeaning').addEventListener('click', function () {
+            if (!memCurrentItem) return;
+            memShowMeaning = !memShowMeaning;
+            $('memMeaning').textContent = memShowMeaning ? memCurrentItem.meaning : '뜻 숨김 (발음으로 맞춰보세요)';
+          });
+          $('btnMemHintFirst').addEventListener('click', function () {
+            if (!memCurrentItem) return;
+            $('memHintText').textContent = '첫 글자 힌트: "' + memCurrentItem.word.charAt(0).toUpperCase() + '"';
+          });
+          $('btnMemHintLength').addEventListener('click', function () {
+            if (!memCurrentItem) return;
+            $('memHintText').textContent = '글자 수: ' + memCurrentItem.word.length + '자';
+          });
+          $('btnMemRandom').addEventListener('click', function () {
+            reviewSession.active = false;
+            updateReviewBanner();
+            fetchAndApplyRandomWord('memorize');
+          });
+          $('btnMemRetry').addEventListener('click', function () { fetchAndApplyRandomWord('memorize'); });
+          $('btnMemSaveCurrent').addEventListener('click', function () {
+            if (!memCurrentItem) return;
+            saveItemToRecords(memCurrentItem, null, true);
+            showToast('"' + memCurrentItem.word + '" 단어를 내 기록에 저장했습니다.', 'success');
+          });
+          $('btnMemNext').addEventListener('click', function () {
+            if (reviewSession.active && reviewSession.mode === 'memorize') {
+              reviewSession.index = (reviewSession.index + 1) % reviewSession.items.length;
+              applyCurrentReviewItem();
+            } else {
+              fetchAndApplyRandomWord('memorize');
+            }
+          });
+          $('memForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (!memCurrentItem) return;
+            var ans = $('memInput').value.trim().toLowerCase();
+            var exp = memCurrentItem.word.trim().toLowerCase();
+            var fb = $('memFeedback');
+            if (ans === exp) {
+              memCombo += 1;
+              saveItemToRecords(memCurrentItem, 'memorize', false);
+              fb.className = 'p-4 rounded-xl text-sm font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+              fb.textContent = '정답입니다! (' + memCurrentItem.word + ')';
+            } else {
+              memCombo = 0;
+              fb.className = 'p-4 rounded-xl text-sm font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300';
+              fb.textContent = '아쉽네요! 정답은 "' + memCurrentItem.word + '" 입니다.';
+            }
+            fb.classList.remove('hidden');
+            $('memCombo').textContent = String(memCombo);
+          });
+
+          // 사전 탭 이벤트 (엔터키 & 버튼 클릭)
+          $('dictForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var q = $('dictSearchInput').value.trim();
+            if (q) runDictionarySearch(q);
+          });
+
+          // 초기 탭 표시
+          switchTab('record');
+        } catch (err) {
+          console.error('초기화 오류:', err);
+          switchTab('record');
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
